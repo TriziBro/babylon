@@ -34,7 +34,6 @@ const componentPlus = (component) => {
   width: 100%;
   min-height: 100vh;
   margin: 0 auto;
-  background-color: red;
 }
 .menu {}
 .button-to-plus {}
@@ -52,14 +51,16 @@ const componentPlus = (component) => {
   .content {
     width: 100%;
     min-height: 100vh;
-    background-color: red;
+    //background-color: red;
   }
   .menu {
     width: 100%;
-    height: 6vh;
+    height: 7vh;
     display: flex;
+    align-items: center;
     justify-content: space-around;
-    background-color: blue;
+    //background-color: blue;
+    background-color: #3b3b3b;
   }
   .button-to-plus {}
   .button-to-minus {}
