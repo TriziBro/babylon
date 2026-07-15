@@ -1,5 +1,6 @@
 <script setup="">
 import {onMounted, ref} from 'vue'
+import _ from 'lodash'
 
 const number = ref()
 const numbers = ref([])
@@ -21,15 +22,20 @@ const addNumberToArray = () => {
   if (!(temporarilyNumber.value === 0 || temporarilyNumber.value < 0)) {
     numbers.value.push(temporarilyNumber.value)
     localStorage.setItem("numbers", JSON.stringify(numbers.value))
-    console.log(numbers.value)
-    for (let i = 0; i < numbers.value.length; i++) {
-      numbersSum.value += numbers.value[i]
-    }
+    numbersSum.value += temporarilyNumber.value
+    localStorage.setItem("numbers-sum", JSON.stringify(numbersSum.value))
   }
 }
 // localStorage.setItem("numbers", JSON.stringify([123,123,123,123]))
 const numbersVisible = () => {
   return numbers.value.length !== 0;
+}
+const deleteNumber = (number) => {
+  const index = _.findIndex(numbers.value, (n) => n === number)
+  if (index !== -1) {
+    _.pullAt(numbers.value, index)
+  }
+  numbers.value = numbers.value
 }
 const clearNumber = () => {
   localStorage.removeItem("numbers")
@@ -37,16 +43,21 @@ const clearNumber = () => {
     window.location.reload()
   }, 500)
 }
+const clearNumberSum = () => {
+  localStorage.removeItem("numbers-sum")
+  setTimeout(() => {
+    window.location.reload()
+  }, 500)
+}
 
 onMounted(() => {
   const numbersOnMounted = JSON.parse(localStorage.getItem("numbers"))
+  const numbersSumOnMounted = JSON.parse(localStorage.getItem("numbers-sum"))
   if (!(numbersOnMounted === null)) {
     numbers.value = numbersOnMounted
-    for (let i = 0; i < numbers.value.length; i++) {
-      numbersSum.value += numbers.value[i]
-    }
-    console.log(numbers.value)
-    console.log(numbersSum.value)
+  }
+  if (!(numbersSumOnMounted === null)) {
+    numbersSum.value = JSON.parse(localStorage.getItem(("numbers-sum")))
   }
 })
 </script>
@@ -71,10 +82,11 @@ onMounted(() => {
     <div class="form-bottom">
       <p class="form-bottom-sum">Всего: {{ numbersSum }} рублей</p>
       <ul v-if="numbersVisible()">
-        <li class="form-bottom-number-li" v-for="i in numbers">{{ i }} рублей</li>
+        <li class="form-bottom-number-li" v-for="i in numbers">{{ i }} рублей <v-btn class="form-bottom-number-li-btn" @click="deleteNumber(i)">Удалить</v-btn></li>
       </ul>
       <div class="form-top-bottom-btn">
         <v-btn class="form-bottom-action-btn" @click="clearNumber">Очистить список</v-btn>
+        <v-btn class="form-bottom-action-btn-delete-sum" @click="clearNumberSum">Очистить сумму</v-btn>
       </div>
     </div>
   </div>
