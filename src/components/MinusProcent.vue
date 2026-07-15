@@ -19,11 +19,9 @@ const filterInput = (event) => {
   }
 }
 const deleteNumberToArray = () => {
-  if (!(temporarilyNumber.value === 0 || temporarilyNumber.value < 0)) {
-    numbersSum.value = temporarilyNumber.value
-    console.log(numbersSum.value);
-    localStorage.setItem("numbers-sum", JSON.stringify(numbersSum.value))
-  }
+  numbersSum.value = temporarilyNumber.value
+  console.log(numbersSum.value);
+  localStorage.setItem("numbers-sum", JSON.stringify(numbersSum.value))
 }
 
 onMounted(() => {
@@ -41,17 +39,17 @@ onMounted(() => {
 <template>
   <div class="form">
     <div class="form-top">
-      <h1 class="form-top-title">Посчитать 10% и добавить</h1>
+      <h1 class="form-top-title">Посчитать и убрать</h1>
       <div class="form-top-action">
         <v-text-field class="form-top-action-text-field"
                       v-model="number"
                       clearable
                       @keydown="filterInput"
                       @update:model-value="changeProcent()"
-                      label="Введите полную сумму"></v-text-field>
+                      label="Введите число которое надо вычесть"></v-text-field>
         <p class="form-top-action-label">Итого = {{ temporarilyNumber }} рублей</p>
         <div class="form-top-action-btn">
-          <v-btn class="form-top-action-btn" @click="deleteNumberToArray">Добавить 10% от суммы</v-btn>
+          <v-btn class="form-top-action-btn" @click="deleteNumberToArray">Посчитать</v-btn>
         </div>
       </div>
     </div>
