@@ -1,115 +1,196 @@
-<script setup="">
-import {onMounted, ref} from 'vue'
-import _ from 'lodash'
+<script setup>
+import { ref, computed } from 'vue'
+import { useBudgetStore } from '@/stores/counter'
 
-const number = ref()
-const numbers = ref([])
-const numbersSum = ref(0)
-const temporarilyNumber = ref(0)
-const changeProcent = () => {
-  temporarilyNumber.value = numbersSum.value - number.value
-}
-const filterInput = (event) => {
-  const allowedKeys = ['Backspace', 'Tab', 'Enter', 'Delete', 'ArrowLeft', 'ArrowRight']
-  if (
-      !/\d/.test(event.key) &&
-      !allowedKeys.includes(event.key)
-  ) {
-    event.preventDefault()
-  }
-}
-const deleteNumberToArray = () => {
-  numbersSum.value = temporarilyNumber.value
-  console.log(numbersSum.value);
-  localStorage.setItem("numbers-sum", JSON.stringify(numbersSum.value))
-}
+const store = useBudgetStore()
+const selectedCategory = ref('expenses')
+const number = ref('')
 
-onMounted(() => {
-  const numbersOnMounted = JSON.parse(localStorage.getItem("numbers"))
-  const numbersSumOnMounted = JSON.parse(localStorage.getItem("numbers-sum"))
-  if (!(numbersOnMounted === null)) {
-    numbers.value = numbersOnMounted
-  }
-  if (!(numbersSumOnMounted === null)) {
-    numbersSum.value = JSON.parse(localStorage.getItem(("numbers-sum")))
-  }
+const round = (num) => Math.round(num * 100) / 100
+
+const activeCategoryMeta = computed(() => {
+  return store.categoriesConfig.find(c => c.key === selectedCategory.value) || store.categoriesConfig[0]
 })
+
+const currentBalance = computed(() => {
+  return round(store.balances[selectedCategory.value] || 0)
+})
+
+const parsedExpense = computed(() => {
+  const val = Number(String(number.value || '').replace(',', '.'))
+  return Number.isFinite(val) && val > 0 ? val : 0
+})
+
+const afterBalance = computed(() => {
+  return round(currentBalance.value - parsedExpense.value)
+})
+
+const handleSubtract = () => {
+  if (parsedExpense.value > 0) {
+    store.subtractFromCategory(selectedCategory.value, parsedExpense.value)
+    number.value = ''
+  }
+}
 </script>
 
 <template>
-  <div class="form">
-    <div class="form-top">
-      <h1 class="form-top-title">Посчитать и убрать</h1>
-      <div class="form-top-action">
-        <v-text-field class="form-top-action-text-field"
-                      v-model="number"
-                      clearable
-                      @keydown="filterInput"
-                      @update:model-value="changeProcent()"
-                      label="Введите число которое надо вычесть"></v-text-field>
-        <p class="form-top-action-label">Итого = {{ temporarilyNumber }} рублей</p>
-        <div class="form-top-action-btn">
-          <v-btn class="form-top-action-btn" @click="deleteNumberToArray">Посчитать</v-btn>
+  <div class="mobile-card">
+    <h2 class="card-title">Списать из категории</h2>
+
+    <!-- Быстрый выбор категории одним тапом -->
+    <div class="category-selector">
+      <button
+        v-for="cat in store.categoriesConfig"
+        :key="cat.key"
+        type="button"
+        class="cat-pill"
+        :class="{ active: selectedCategory === cat.key }"
+        :style="{ '--accent': cat.color }"
+        @click="selectedCategory = cat.key"
+      >
+        <span class="cat-pill-title">{{ cat.label }}</span>
+        <span class="cat-pill-balance">{{ store.balances[cat.key] }} ₽</span>
+      </button>
+    </div>
+
+    <div class="selected-summary">
+      <div>
+        <div class="summary-label">В категории «{{ activeCategoryMeta.label }}»</div>
+        <div class="summary-value">{{ currentBalance }} ₽</div>
+      </div>
+      <div class="summary-right">
+        <div class="summary-label">После списания</div>
+        <div class="summary-value" :class="{ negative: afterBalance < 0 }">
+          {{ afterBalance }} ₽
         </div>
       </div>
     </div>
-    <div class="form-bottom">
-      <p class="form-bottom-sum">Всего: {{ numbersSum }} рублей</p>
-    </div>
+
+    <v-text-field
+      v-model="number"
+      type="text"
+      inputmode="decimal"
+      variant="outlined"
+      density="comfortable"
+      clearable
+      prepend-inner-icon="mdi-cash-minus"
+      label="Сколько списать"
+      @keyup.enter="handleSubtract"
+    />
+
+    <v-btn
+      block
+      size="large"
+      color="warning"
+      class="subtract-btn"
+      :disabled="parsedExpense <= 0"
+      @click="handleSubtract"
+    >
+      Вычесть {{ parsedExpense > 0 ? `${parsedExpense} ₽` : '' }}
+    </v-btn>
   </div>
 </template>
 
 <style scoped lang="scss">
-
-@media screen and (max-width: 376px) {
+.mobile-card {
+  width: 100%;
+  max-width: 540px;
+  margin: 0 auto;
+  padding: 14px;
+  border-radius: 18px;
+  background: #17191f;
+  color: #e6e8ef;
+  box-sizing: border-box;
 }
 
-@media screen and (min-width: 376px) and (max-width: 600px) {
-  .form {
-    width: 100%;
-    min-height: 50vh;
-  }
-  .form-top {
-
-  }
-  .form-top-title {
-    text-align: center;
-    font-size: 1.5rem;
-    margin: 0;
-    padding: 10px 0 10px 0;
-    color: #d8d7d7;
-  }
-  .form-top-action {
-    width: 100%;
-  }
-  .form-top-action-label, .form-bottom-sum, .form-bottom-number-li {
-    padding: 3px;
-    font-weight: 600;
-    font-size: 1.1rem;
-    color: #d8d7d7;
-  }
-
-  .form-top-action-btn, .form-top-bottom-btn {
-    display: flex;
-    justify-content: center;
-  }
-
-  .form-top-action-btn, .form-bottom-action-btn {
-  }
-
-  .form-top-action-text-field {
-    width: 100%;
-  }
-
-  .form-bottom {
-
-  }
-  .form-bottom-sum {
-
-  }
+.card-title {
+  font-size: 1.2rem;
+  font-weight: 700;
+  margin: 0 0 12px;
+  text-align: center;
 }
 
-@media screen and (min-width: 600px) and (max-width: 960px) {
+.category-selector {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin-bottom: 14px;
 }
 
+.cat-pill {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 10px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: #20242d;
+  color: #e6e8ef;
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.cat-pill.active {
+  border-color: var(--accent);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.cat-pill-title {
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+.cat-pill-balance {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.selected-summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #20242d;
+  margin-bottom: 12px;
+}
+
+.summary-right {
+  text-align: right;
+}
+
+.summary-label {
+  font-size: 0.78rem;
+  color: #9ea7b8;
+}
+
+.summary-value {
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.summary-value.negative {
+  color: #f87171;
+}
+
+.subtract-btn {
+  border-radius: 12px;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0;
+  min-height: 48px;
+}
+
+@media (max-width: 380px) {
+  .mobile-card {
+    padding: 10px;
+    border-radius: 14px;
+  }
+  .category-selector {
+    grid-template-columns: 1fr;
+  }
+}
 </style>
