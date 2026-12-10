@@ -22,7 +22,7 @@ export const useBudgetStore = defineStore('budget', () => {
   const categoriesConfig = [
     { key: 'expenses', label: 'Основные расходы', percent: 0.50, color: '#4ade80' },
     { key: 'entertainment', label: 'Развлечения', percent: 0.30, color: '#60a5fa' },
-    { key: 'debt', label: 'Долг', percent: 0.10, color: '#fBBf24' },
+    { key: 'debt', label: 'Долг', percent: 0.10, color: '#fbbf24' },
     { key: 'savings', label: 'Отложить', percent: 0.10, color: '#c084fc' }
   ]
 
@@ -76,21 +76,21 @@ export const useBudgetStore = defineStore('budget', () => {
     })
   }
 
-  function deleteIncomeItem(id) {
-    const index = history.value.findIndex(item => item.id === id)
-    if (index === -1) return
+  function depositToCategory(categoryKey, amount) {
+    const num = Number(String(amount).replace(',', '.'))
+    if (!num || num <= 0 || !(categoryKey in balances.value)) return
 
-    const item = history.value[index]
-    if (item.type === 'income' && item.parts) {
-      balances.value.expenses = round(balances.value.expenses - item.parts.expenses)
-      balances.value.entertainment = round(balances.value.entertainment - item.parts.entertainment)
-      balances.value.debt = round(balances.value.debt - item.parts.debt)
-      balances.value.savings = round(balances.value.savings - item.parts.savings)
-    } else if (item.type === 'expense' && item.categoryKey) {
-      balances.value[item.categoryKey] = round(balances.value[item.categoryKey] + item.amount)
-    }
+    balances.value[categoryKey] = round(balances.value[categoryKey] + num)
 
-    history.value.splice(index, 1)
+    const cat = categoriesConfig.find(c => c.key === categoryKey)
+    history.value.unshift({
+      id: Date.now(),
+      type: 'deposit',
+      categoryKey,
+      categoryLabel: cat ? cat.label : categoryKey,
+      amount: round(num),
+      date: new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })
+    })
   }
 
   function subtractFromCategory(categoryKey, amount) {
@@ -110,6 +110,25 @@ export const useBudgetStore = defineStore('budget', () => {
     })
   }
 
+  function deleteIncomeItem(id) {
+    const index = history.value.findIndex(item => item.id === id)
+    if (index === -1) return
+
+    const item = history.value[index]
+    if (item.type === 'income' && item.parts) {
+      balances.value.expenses = round(balances.value.expenses - item.parts.expenses)
+      balances.value.entertainment = round(balances.value.entertainment - item.parts.entertainment)
+      balances.value.debt = round(balances.value.debt - item.parts.debt)
+      balances.value.savings = round(balances.value.savings - item.parts.savings)
+    } else if (item.type === 'deposit' && item.categoryKey) {
+      balances.value[item.categoryKey] = round(balances.value[item.categoryKey] - item.amount)
+    } else if (item.type === 'expense' && item.categoryKey) {
+      balances.value[item.categoryKey] = round(balances.value[item.categoryKey] + item.amount)
+    }
+
+    history.value.splice(index, 1)
+  }
+
   function clearHistory() {
     history.value = []
   }
@@ -125,8 +144,9 @@ export const useBudgetStore = defineStore('budget', () => {
     history,
     totalSum,
     addIncome,
-    deleteIncomeItem,
+    depositToCategory,
     subtractFromCategory,
+    deleteIncomeItem,
     clearHistory,
     clearAll
   }

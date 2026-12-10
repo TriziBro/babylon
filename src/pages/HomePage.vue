@@ -1,14 +1,11 @@
 <script setup>
 import { ref } from 'vue'
 import AddProcent from '@/components/AddProcent.vue'
+import CategoryTopUp from '@/components/CategoryTopUp.vue'
 import MinusProcent from '@/components/MinusProcent.vue'
 
-// true — вкладка «Добавить», false — вкладка «Убрать»
-const visibleComponent = ref(true)
-
-const switchTab = (isAddTab) => {
-  visibleComponent.value = isAddTab
-}
+// 'split' | 'deposit' | 'withdraw'
+const activeTab = ref('split')
 </script>
 
 <template>
@@ -18,30 +15,43 @@ const switchTab = (isAddTab) => {
         <button
           type="button"
           role="tab"
-          :aria-selected="visibleComponent"
-          class="menu-btn button-to-plus"
-          :class="{ 'is-active': visibleComponent }"
-          @click="switchTab(true)"
+          :aria-selected="activeTab === 'split'"
+          class="menu-btn button-to-split"
+          :class="{ 'is-active': activeTab === 'split' }"
+          @click="activeTab = 'split'"
         >
-          <span class="menu-dot menu-dot--plus"></span>
-          <span>Добавить</span>
+          <span class="menu-dot menu-dot--split"></span>
+          <span>50/30/10/10</span>
         </button>
 
         <button
           type="button"
           role="tab"
-          :aria-selected="!visibleComponent"
-          class="menu-btn button-to-minus"
-          :class="{ 'is-active': !visibleComponent }"
-          @click="switchTab(false)"
+          :aria-selected="activeTab === 'deposit'"
+          class="menu-btn button-to-deposit"
+          :class="{ 'is-active': activeTab === 'deposit' }"
+          @click="activeTab = 'deposit'"
         >
-          <span class="menu-dot menu-dot--minus"></span>
+          <span class="menu-dot menu-dot--deposit"></span>
+          <span>В категорию</span>
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          :aria-selected="activeTab === 'withdraw'"
+          class="menu-btn button-to-withdraw"
+          :class="{ 'is-active': activeTab === 'withdraw' }"
+          @click="activeTab = 'withdraw'"
+        >
+          <span class="menu-dot menu-dot--withdraw"></span>
           <span>Убрать</span>
         </button>
       </header>
 
       <main class="components">
-        <AddProcent v-if="visibleComponent" />
+        <AddProcent v-if="activeTab === 'split'" />
+        <CategoryTopUp v-else-if="activeTab === 'deposit'" />
         <MinusProcent v-else />
       </main>
     </div>
@@ -73,8 +83,8 @@ const switchTab = (isAddTab) => {
   width: 100%;
   padding: 10px 12px;
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
   background: rgba(20, 23, 30, 0.92);
   backdrop-filter: blur(10px);
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
@@ -85,17 +95,18 @@ const switchTab = (isAddTab) => {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 6px;
   min-height: 44px;
-  padding: 10px 14px;
+  padding: 8px 10px;
   border-radius: 12px;
   border: 1px solid rgba(255, 255, 255, 0.08);
   background: #1c202a;
   color: #9ea7b8;
-  font-size: 0.95rem;
+  font-size: 0.88rem;
   font-weight: 600;
   cursor: pointer;
   transition: all 0.18s ease;
+  white-space: nowrap;
 }
 
 .menu-btn:active {
@@ -103,33 +114,42 @@ const switchTab = (isAddTab) => {
 }
 
 .menu-dot {
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
+  flex-shrink: 0;
   opacity: 0.5;
   transition: opacity 0.18s ease, transform 0.18s ease;
 }
 
-.menu-dot--plus {
+.menu-dot--split {
+  background-color: #60a5fa;
+}
+
+.menu-dot--deposit {
   background-color: #4ade80;
 }
 
-.menu-dot--minus {
+.menu-dot--withdraw {
   background-color: #fbbf24;
 }
 
-.button-to-plus.is-active {
+.button-to-split.is-active {
   color: #ffffff;
-  background: linear-gradient(135deg, rgba(74, 222, 128, 0.2), rgba(96, 165, 250, 0.14));
-  border-color: rgba(74, 222, 128, 0.45);
-  box-shadow: 0 4px 14px rgba(74, 222, 128, 0.12);
+  background: linear-gradient(135deg, rgba(96, 165, 250, 0.22), rgba(192, 132, 252, 0.14));
+  border-color: rgba(96, 165, 250, 0.45);
 }
 
-.button-to-minus.is-active {
+.button-to-deposit.is-active {
   color: #ffffff;
-  background: linear-gradient(135deg, rgba(251, 191, 36, 0.2), rgba(248, 113, 113, 0.14));
+  background: linear-gradient(135deg, rgba(74, 222, 128, 0.22), rgba(52, 211, 153, 0.14));
+  border-color: rgba(74, 222, 128, 0.45);
+}
+
+.button-to-withdraw.is-active {
+  color: #ffffff;
+  background: linear-gradient(135deg, rgba(251, 191, 36, 0.22), rgba(248, 113, 113, 0.14));
   border-color: rgba(251, 191, 36, 0.45);
-  box-shadow: 0 4px 14px rgba(251, 191, 36, 0.12);
 }
 
 .menu-btn.is-active .menu-dot {
@@ -148,13 +168,13 @@ const switchTab = (isAddTab) => {
 @media screen and (max-width: 376px) {
   .menu {
     padding: 8px;
-    gap: 8px;
+    gap: 6px;
   }
 
   .menu-btn {
     min-height: 40px;
-    padding: 8px 10px;
-    font-size: 0.88rem;
+    padding: 6px 8px;
+    font-size: 0.78rem;
   }
 
   .components {
